@@ -9,7 +9,7 @@ services:
       - postgres
 
   postgres:
-    image: postgres:18-alpine@sha256:274016f9d7fc08c22eee9e3bee2d669672be5e1bce176346ba2d6f85e662ec25
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
