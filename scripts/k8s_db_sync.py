@@ -22,7 +22,7 @@ def required_env(names):
     return {name: os.environ[name] for name in names}
 
 
-def request_json(url, token, method="GET", payload=None):
+def request_json(url, token, method="GET", payload=None, extra_headers=None):
     data = None
     if payload is not None:
         data = json.dumps(payload).encode()
@@ -35,6 +35,7 @@ def request_json(url, token, method="GET", payload=None):
             "Accept": "application/vnd.github+json, application/json",
             "User-Agent": "WoodpeckerCI-k8s-db-sync/1.0",
             "X-GitHub-Api-Version": "2022-11-28",
+            **(extra_headers or {}),
         },
         method=method,
     )
@@ -46,6 +47,15 @@ def request_json(url, token, method="GET", payload=None):
         raise RuntimeError(f"request failed with HTTP {error.code}: {body}") from error
     except urllib.error.URLError as error:
         raise RuntimeError(f"request failed: {error}") from error
+
+
+def access_headers():
+    """Cloudflare Access の service token。k8s-db への呼び出しだけに付ける。"""
+    names = required_env(["CF_ACCESS_CLIENT_ID", "CF_ACCESS_CLIENT_SECRET"])
+    return {
+        "CF-Access-Client-Id": names["CF_ACCESS_CLIENT_ID"],
+        "CF-Access-Client-Secret": names["CF_ACCESS_CLIENT_SECRET"],
+    }
 
 
 def sync_schema(env, dry_run):
@@ -74,7 +84,11 @@ def sync_schema(env, dry_run):
         "dry_run": dry_run,
     }
     result = request_json(
-        env["K8S_DB_URL"], env["GITHUB_TOKEN"], method="POST", payload=payload
+        env["K8S_DB_URL"],
+        env["GITHUB_TOKEN"],
+        method="POST",
+        payload=payload,
+        extra_headers=access_headers(),
     )
     if result.get("status") == "error":
         raise RuntimeError(f"k8s-db returned an error: {result.get('error')}")
